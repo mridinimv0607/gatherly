@@ -24,9 +24,11 @@ def init():
     CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
         name TEXT NOT NULL, price REAL NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS regs(id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-        ticket_id INTEGER NOT NULL REFERENCES tickets(id), name TEXT NOT NULL, email TEXT NOT NULL,
+        ticket_id INTEGER NOT NULL REFERENCES tickets(id), name TEXT NOT NULL, email TEXT NOT NULL, department TEXT NOT NULL DEFAULT '',
         status TEXT NOT NULL CHECK(status IN ('confirmed','waitlist')), created TEXT DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(event_id,email));""")
+    if "department" not in [r[1] for r in c.execute("PRAGMA table_info(regs)")]:  # upgrade older databases
+        c.execute("ALTER TABLE regs ADD COLUMN department TEXT NOT NULL DEFAULT ''")
     if not c.execute("SELECT 1 FROM events").fetchone():
         d = lambda n: (date.today() + timedelta(days=n)).isoformat()
         for n, dt, v, cap, ds, tk in [
@@ -74,6 +76,8 @@ def register():
     name, email = (d.get("name") or "").strip(), (d.get("email") or "").strip().lower()
     if not name or "@" not in email or "." not in email.split("@")[-1] or " " in email:
         return err("Enter your full name and a valid email.")
+    dept = (d.get("department") or "").strip()[:40]
+    if not dept: return err("Enter your department.")
     c = db()
     try:
         c.execute("BEGIN IMMEDIATE")  # lock so two people can't grab the last seat
@@ -84,7 +88,7 @@ def register():
             c.execute("ROLLBACK"); return err("That email is already registered for this event.", 409)
         taken = c.execute("SELECT COUNT(*) FROM regs WHERE event_id=? AND status='confirmed'", (ev["id"],)).fetchone()[0]
         status = "confirmed" if taken < ev["cap"] else "waitlist"
-        rid = c.execute("INSERT INTO regs(event_id,ticket_id,name,email,status) VALUES(?,?,?,?,?)", (ev["id"], tk["id"], name, email, status)).lastrowid
+        rid = c.execute("INSERT INTO regs(event_id,ticket_id,name,email,department,status) VALUES(?,?,?,?,?,?)", (ev["id"], tk["id"], name, email, dept, status)).lastrowid
         pos = c.execute("SELECT COUNT(*) FROM regs WHERE event_id=? AND status='waitlist' AND id<=?", (ev["id"], rid)).fetchone()[0]
         c.execute("COMMIT")
     except sqlite3.Error:
@@ -108,7 +112,7 @@ def me(): return jsonify(admin=bool(session.get("admin")))
 @app.get("/api/admin/registrations")
 @admin_only
 def regs():
-    rows = db().execute("SELECT r.id,r.event_id,r.name,r.email,r.status,r.created,t.name ticket,t.price FROM regs r JOIN tickets t ON t.id=r.ticket_id ORDER BY r.id")
+    rows = db().execute("SELECT r.id,r.event_id,r.name,r.email,r.department,r.status,r.created,t.name ticket,t.price FROM regs r JOIN tickets t ON t.id=r.ticket_id ORDER BY r.id")
     return jsonify([dict(r) for r in rows])
 
 @app.delete("/api/admin/registrations/<int:rid>")
@@ -143,14 +147,40 @@ def add_event():
 @admin_only
 def del_event(eid): db().execute("DELETE FROM events WHERE id=?", (eid,)); return jsonify(ok=True)
 
+Q = "SELECT r.*,t.name tn,t.price tp,e.name en FROM regs r JOIN tickets t ON t.id=r.ticket_id JOIN events e ON e.id=r.event_id"
+
+def csv_out(query, args, fname):
+    out = io.StringIO(); w = csv.writer(out); w.writerow(["Event", "Name", "Email", "Department", "Ticket", "Price", "Status", "Registered", "Reference"])
+    safe = lambda v: "'" + str(v) if str(v)[:1] in "=+-@\t\r" else v  # block CSV formula injection
+    for r in db().execute(query, args):
+        w.writerow([safe(r["en"]), safe(r["name"]), safe(r["email"]), safe(r["department"]), safe(r["tn"]), r["tp"], r["status"], r["created"], f"GR-{r['id']}"])
+    return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f"attachment; filename={fname}.csv"})
+
 @app.get("/api/admin/export/<int:eid>")
 @admin_only
-def export(eid):
-    out = io.StringIO(); w = csv.writer(out); w.writerow(["Name", "Email", "Ticket", "Price", "Status", "Registered", "Reference"])
-    safe = lambda v: "'" + str(v) if str(v)[:1] in "=+-@\t\r" else v  # block CSV formula injection
-    for r in db().execute("SELECT r.*,t.name tn,t.price tp FROM regs r JOIN tickets t ON t.id=r.ticket_id WHERE r.event_id=? ORDER BY r.id", (eid,)):
-        w.writerow([safe(r["name"]), safe(r["email"]), safe(r["tn"]), r["tp"], r["status"], r["created"], f"GR-{r['id']}"])
-    return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f"attachment; filename=event-{eid}-attendees.csv"})
+def export(eid): return csv_out(Q + " WHERE r.event_id=? ORDER BY r.id", (eid,), f"event-{eid}-attendees")
+
+@app.get("/api/admin/export")
+@admin_only
+def export_all(): return csv_out(Q + " ORDER BY r.id", (), "all-registrations")
+
+@app.get("/api/admin/stats")
+@admin_only
+def stats():
+    c = db()
+    ev = [dict(r) for r in c.execute("SELECT e.name, COUNT(r.id) count FROM events e LEFT JOIN regs r ON r.event_id=e.id GROUP BY e.id ORDER BY count DESC, e.name")]
+    dp = [dict(r) for r in c.execute("SELECT CASE WHEN department='' THEN 'Not given' ELSE department END department, COUNT(*) count FROM regs GROUP BY 1 ORDER BY count DESC, 1")]
+    n = lambda st: c.execute("SELECT COUNT(*) FROM regs WHERE status=?", (st,)).fetchone()[0]
+    top = ev[0]["count"] if ev else 0
+    return jsonify(total=sum(e["count"] for e in ev), confirmed=n("confirmed"), waitlist=n("waitlist"), events=ev, departments=dp,
+                   top_names=[e["name"] for e in ev if top and e["count"] == top], top_count=top)
+
+@app.get("/api/my")
+def my():
+    email = (request.args.get("email") or "").strip().lower()
+    if "@" not in email: return err("Enter the email you registered with.")
+    rows = db().execute("SELECT r.id,r.department,r.status,e.name event,e.date,e.venue,t.name ticket,t.price FROM regs r JOIN events e ON e.id=r.event_id JOIN tickets t ON t.id=r.ticket_id WHERE r.email=? ORDER BY e.date", (email,))
+    return jsonify([dict(r) for r in rows])
 
 @app.get("/")
 def home(): return app.send_static_file("index.html")
