@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gatherly – Private and public gatherings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--paper:#121211;--ink:#ece7de;--night:#0b0b0a;--mute:#8f897e;--rule:#2a2825;--rule-d:#2f2d29;--bronze:#b8976a;--champ:#d8c4a0;--bad:#e0806f;--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:"Jost","Helvetica Neue",Arial,sans-serif;--pad:clamp(20px,6vw,88px);--ease:cubic-bezier(.2,.7,.1,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:300 16px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;letter-spacing:-.01em;line-height:1.05}
+p{margin:0}a{color:inherit}
+:focus-visible{outline:1px solid var(--bronze);outline-offset:4px}
+/* navigation */
+.nav{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:26px var(--pad);color:var(--ink);transition:background .5s,padding .5s,transform .6s var(--ease)}.nav.hide{transform:translateY(-110%)}
+.nav.solid{background:rgba(18,18,17,.92);backdrop-filter:blur(8px);padding-top:16px;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.mark{font-family:var(--serif);font-size:1.7rem;letter-spacing:.14em;font-weight:500;background:none;border:0;color:inherit;cursor:pointer;padding:0}
+.nav nav{display:flex;gap:34px}
+.nav nav button{background:none;border:0;color:inherit;font:400 .86rem/1 var(--sans);letter-spacing:.12em;padding:6px 0;cursor:pointer;opacity:.72;border-bottom:1px solid transparent;transition:opacity .3s,border-color .3s}
+.nav nav button:hover,.nav nav button[aria-selected=true]{opacity:1;border-color:currentColor}
+/* hero */
+.hero{min-height:92vh;min-height:92svh;display:flex;align-items:flex-end;color:#f4efe6;background:radial-gradient(120% 90% at 85% 0%,#1d1b18 0%,var(--night) 60%)}
+.hero .in{padding:150px var(--pad) clamp(48px,9vh,96px);width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:40px 64px;flex-wrap:wrap}
+.hero h1{font-size:clamp(2.8rem,7vw,6.6rem);line-height:1.08;max-width:11em}
+.hero .side{flex:0 1 300px;font-size:.95rem;color:rgba(244,239,230,.7);border-top:1px solid var(--rule-d);padding-top:20px}
+.link{display:inline-block;margin-top:20px;background:none;border:0;border-bottom:1px solid currentColor;color:inherit;font:400 .86rem/1 var(--sans);letter-spacing:.12em;padding:0 0 8px;cursor:pointer;text-decoration:none;transition:color .3s,border-color .3s}
+.link:hover{color:var(--champ)}
+/* introduction */
+.intro{background:#171614;display:grid;grid-template-columns:repeat(12,1fr);gap:0 24px;padding:clamp(80px,14vw,180px) var(--pad)}
+.intro h2{grid-column:1/8;font-size:clamp(1.9rem,3.8vw,3.4rem);line-height:1.12}
+.intro .facts{grid-column:9/13;align-self:end;border-top:1px solid var(--rule);margin-top:40px}
+.facts div{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--rule);font-size:.95rem}.facts span{color:var(--mute)}
+/* collection */
+.collection{padding:0 var(--pad) clamp(80px,12vw,160px)}
+.sect{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:14px}
+.sect h2{font-size:1.9rem}.sect span{color:var(--mute);font-size:.9rem}
+.piece{display:grid;grid-template-columns:repeat(12,1fr);gap:0 24px;align-items:start;padding:clamp(36px,5vw,64px) 0;border-bottom:1px solid var(--rule)}
+.dt{grid-column:1/4;font-family:var(--serif);font-size:clamp(3.6rem,7vw,6.4rem);line-height:.9;transition:color .6s var(--ease),transform .8s var(--ease)}
+.dt small{display:block;font:300 .9rem/1.5 var(--sans);color:var(--bronze);margin-top:14px;letter-spacing:.04em}
+.piece:hover .dt{color:var(--bronze);transform:translateX(10px)}
+.txt{grid-column:4/9;min-width:0}.side{grid-column:9/13;padding-top:10px;min-width:0}.txt,.side,.txt h3{overflow-wrap:break-word}.formrow{grid-column:4/13}
+.txt h3{font-size:clamp(1.8rem,2.8vw,2.7rem);line-height:1.12;margin-bottom:10px}
+.venue{color:var(--mute)}.desc{margin-top:16px;max-width:36em}
+.seats{display:flex;justify-content:space-between;font-size:.88rem;color:var(--mute)}
+.line{height:1px;background:var(--rule);margin-top:8px;position:relative}.line i{position:absolute;left:0;top:-.5px;height:2px;background:var(--ink);transition:width 1.6s var(--ease) .3s}.line.full i{background:var(--bronze)}
+.note{margin-top:16px;font-size:.92rem}.note.ok,.note.wait{border-left:2px solid var(--bronze);padding-left:12px}.note.wait{color:var(--bronze)}
+/* forms */
+form{display:grid;gap:22px;margin-top:26px}label{display:grid;gap:2px;font-size:.84rem;letter-spacing:.06em;color:var(--mute)}
+input,select,textarea{font:300 1rem/1.5 var(--sans);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:8px 0;width:100%;transition:border-color .3s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ink)}textarea{resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.msg{font-size:.9rem;min-height:1.2em;color:var(--bad)}
+.btn{background:var(--ink);color:var(--paper);border:1px solid var(--ink);font:400 .86rem/1 var(--sans);letter-spacing:.12em;padding:15px 28px;border-radius:0;cursor:pointer;text-decoration:none;display:inline-block;transition:background .3s,color .3s}
+.btn:hover{background:var(--bronze);border-color:var(--bronze);color:#121211}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--rule)}.btn.ghost:hover{background:none;color:var(--bronze);border-color:var(--bronze)}
+.btn.sm{padding:8px 14px;font-size:.78rem}.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.form-in{animation:open .5s ease both}@keyframes open{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.empty{padding:120px var(--pad);text-align:center;font-family:var(--serif);font-size:1.8rem;color:var(--mute)}
+/* organiser */
+.org{padding:140px var(--pad) 120px;min-height:100vh}
+.org>h1{font-size:clamp(2.6rem,6vw,5rem);margin-bottom:56px}
+.login{max-width:420px}.grid2{display:grid;grid-template-columns:5fr 7fr;gap:0 clamp(24px,6vw,96px);margin-bottom:clamp(56px,8vw,110px)}
+.evt{border-top:1px solid var(--ink);padding:24px 0 56px}.evt h2{font-size:1.9rem;margin-bottom:4px}.evt .sub{color:var(--mute);font-size:.92rem;margin-bottom:22px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.92rem}
+th{font-weight:400;color:var(--mute);text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);font-size:.84rem;letter-spacing:.06em}
+td{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule);white-space:nowrap}td.none{color:var(--mute);white-space:normal}
+/* footer */
+footer{background:var(--night);color:#cfc9bd;padding:72px var(--pad);display:flex;justify-content:space-between;flex-wrap:wrap;gap:24px;font-size:.9rem}
+footer .mark{color:#fff;cursor:default}
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.enter .hero h1{animation:rise 1.3s var(--ease) both}.enter .hero .side{animation:rise 1.3s .25s var(--ease) both}
+.enter .org>*{animation:rise 1s var(--ease) both}.enter .org>:nth-child(2){animation-delay:.12s}.enter .org>:nth-child(3){animation-delay:.24s}.enter .org>:nth-child(n+4){animation-delay:.34s}
+.rv{opacity:0;transform:translateY(32px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}.rv.in{opacity:1;transform:none}
+.rv:not(.in) .line i{width:0!important}
+.btn,.link,input,select,textarea{transition:background .4s var(--ease),color .4s,border-color .4s}
+::view-transition-old(root){animation:vt-out .35s ease both}::view-transition-new(root){animation:vt-in .6s var(--ease) both}
+@keyframes vt-out{to{opacity:0}}@keyframes vt-in{from{opacity:0;transform:translateY(14px)}}
+select option{background:#1b1a18;color:var(--ink)}
+@media(max-width:1100px){.intro h2,.intro .facts{grid-column:1/-1}.intro .facts{margin-top:40px}.txt,.side{grid-column:4/13}.side{padding-top:28px}}
+@media(max-width:700px){.dt,.txt,.side,.formrow{grid-column:1/-1}.dt{margin-bottom:22px}.grid2{grid-template-columns:1fr}.nav nav{gap:22px}.hero .side{flex-basis:100%}}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<header class="nav" id="nav"><button class="mark" id="home" aria-label="Gatherly home">GATHERLY</button><nav aria-label="Primary"><button id="t1" aria-selected="true">Events</button><button id="t2" aria-selected="false">Organizer</button></nav></header>
+<main id="app"></main>
+<script>
+const app=document.getElementById('app'),nav=document.getElementById('nav');let view='events',admin=false,seen=new Set(),anim=true,io,last=0,evs=[],regs=[],open=null,flash={};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rvc=id=>'rv'+(seen.has(id)?' in':'');
+const money=p=>p>0?'₹'+p:'Complimentary';
+async function api(p,method='GET',body){const r=await fetch(p,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j}
+async function load(){evs=await api('/api/events');if(admin)regs=await api('/api/admin/registrations');render()}
+function eventsView(){
+const seats=evs.reduce((n,e)=>n+Math.max(0,e.cap-e.confirmed),0);
+const hero=`<section class="hero"><div class="in"><h1>Evenings worth attending.</h1><div class="side"><p>A considered programme of talks, workshops and dinners. Reserve your place, or join the waiting list.</p><a class="link" href="#collection">View the collection</a></div></div></section>`;
+const intro=`<section class="intro ${rvc('intro')}" data-id="intro"><h2>Each gathering is limited by design, so every seat is considered.</h2><div class="facts"><div><span>Upcoming events</span><b>${evs.length}</b></div><div><span>Seats available</span><b>${seats}</b></div></div></section>`;
+if(!evs.length)return hero+intro+'<div class="empty" id="collection">No events are scheduled.</div>';
+const list=evs.map((e,i)=>{const full=e.confirmed>=e.cap,d=new Date(e.date+'T00:00'),f=flash[e.id]||{};
+const form=open===e.id?`<form class="form-in formrow" data-reg="${e.id}"><div class="row"><label>Full name<input name="name" autocomplete="name"></label><label>Email<input name="email" type="email" autocomplete="email"></label></div><label>Ticket<select name="ticket">${e.tickets.map(t=>`<option value="${t.id}">${esc(t.name)} – ${money(t.price)}</option>`).join('')}</select></label>${full?'<p class="note wait">This event is full. You will be added to the waiting list.</p>':''}<div class="msg" role="alert">${esc(f.err||'')}</div><div class="acts" style="margin-top:0"><button class="btn">${full?'Join waiting list':'Confirm registration'}</button><button type="button" class="btn ghost" data-close>Cancel</button></div></form>`:'';
+return`<article class="piece ${rvc('e'+e.id)}" data-id="e${e.id}"><div class="dt">${d.getDate()}<small>${d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}<br>${d.toLocaleDateString('en-GB',{weekday:'long'})}</small></div><div class="txt"><h3>${esc(e.name)}</h3><p class="venue">${esc(e.venue)}</p>${e.description?`<p class="desc">${esc(e.description)}</p>`:''}</div><div class="side"><div class="seats"><span>${full?'Fully reserved'+(e.waitlist?`, ${e.waitlist} waiting`:''):`${e.cap-e.confirmed} of ${e.cap} places remaining`}</span></div><div class="line${full?' full':''}"><i style="width:${Math.min(100,e.confirmed/e.cap*100)}%"></i></div>${f.ok?`<div class="note ${f.wait?'wait':'ok'}" role="status">${esc(f.ok)}</div>`:''}${open===e.id?'':`<div class="acts"><button class="btn" data-open="${e.id}">${full?'Join waiting list':'Reserve a place'}</button></div>`}</div>${form}</article>`}).join('');
+return hero+intro+`<section class="collection" id="collection"><div class="sect"><h2>The collection</h2><span>${evs.length} ${evs.length===1?'event':'events'}</span></div>${list}</section><footer><span class="mark">GATHERLY</span><span>Reservations are confirmed by email.</span></footer>`}
+function orgView(){
+if(!admin)return`<section class="org"><h1>Organizer</h1><form class="login" data-login><label>Password<input name="password" type="password" autocomplete="current-password"></label><div class="msg" id="lm" role="alert"></div><div class="acts" style="margin-top:0"><button class="btn">Sign in</button></div></form></section>`;
+const add=`<div class="grid2"><div><h2 style="font-size:1.9rem;margin-bottom:8px">New event</h2><p class="venue">Set the date, capacity and ticket types.</p></div><form data-add style="margin-top:0"><label>Event name<input name="name"></label><div class="row"><label>Date<input name="date" type="date"></label><label>Seats<input name="cap" type="number" min="1" value="30"></label></div><label>Venue<input name="venue"></label><label>Ticket types (one per line: name, price)<textarea name="tickets" rows="3">General, 0</textarea></label><label>Description<textarea name="description" rows="2"></textarea></label><div class="msg" id="am" role="alert"></div><div class="acts" style="margin-top:0"><button class="btn">Add event</button><button type="button" class="btn ghost" data-logout>Sign out</button></div></form></div>`;
+return`<section class="org"><h1>Organizer</h1>${add}`+evs.map(e=>{const rs=regs.filter(r=>r.event_id===e.id);return`<section class="evt"><h2>${esc(e.name)}</h2><p class="sub">${e.confirmed} of ${e.cap} confirmed, ${e.waitlist} on the waiting list</p><div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Ticket</th><th>Status</th><th></th></tr></thead><tbody>${rs.length?rs.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.ticket)} (${money(r.price)})</td><td>${r.status==='confirmed'?'Confirmed':'Waiting list'}</td><td><button class="btn ghost sm" data-cancel="${r.id}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="5" class="none">No registrations yet.</td></tr>'}</tbody></table></div><div class="acts"><a class="btn sm" href="/api/admin/export/${e.id}">Export CSV</a><button class="btn ghost sm" data-rm="${e.id}">Delete event</button></div><div class="msg" id="m${e.id}" role="status"></div></section>`}).join('')+'</section>'}
+function chrome(){const solid=view!=='events'||scrollY>40;nav.classList.toggle('solid',solid)}
+function render(){app.innerHTML=view==='events'?eventsView():orgView();t1.setAttribute('aria-selected',view==='events');t2.setAttribute('aria-selected',view==='org');app.classList.toggle('enter',anim);anim=false;chrome();observe()}
+function observe(){io?.disconnect();io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');seen.add(x.target.dataset.id);io.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px',threshold:.08});app.querySelectorAll('.rv:not(.in)').forEach(n=>io.observe(n))}
+addEventListener('scroll',()=>{chrome();const y=scrollY;nav.classList.toggle('hide',y>last&&y>240);last=y},{passive:true});
+function go(v){if(v===view){scrollTo({top:0,behavior:'smooth'});return}const run=async()=>{view=v;anim=true;scrollTo(0,0);await load()};document.startViewTransition?document.startViewTransition(run):run()}
+t1.onclick=home.onclick=()=>go('events');t2.onclick=()=>go('org');
+app.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const D=b.dataset;
+if(D.open){open=+D.open;flash={};render();app.querySelector('form input')?.focus()}
+else if('close'in D){open=null;render()}
+else if('logout'in D){await api('/api/admin/logout','POST');admin=false;view='events';load()}
+else if(D.cancel){if(!D.armed){D.armed=1;b.textContent='Confirm';return}const r=await api('/api/admin/registrations/'+D.cancel,'DELETE');await load();if(r.promoted)alert(r.promoted+' was promoted from the waiting list and emailed.')}
+else if(D.rm){if(!D.armed){D.armed=1;b.textContent='Click again';return}await api('/api/admin/events/'+D.rm,'DELETE');load()}});
+app.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,D=f.dataset;
+try{if('reg'in D){const e=evs.find(x=>x.id==D.reg);try{const r=await api('/api/register','POST',{event_id:e.id,ticket_id:+f.ticket.value,name:f.name.value,email:f.email.value});
+flash={[e.id]:{ok:(r.status==='confirmed'?'Your place is reserved. ':`You are number ${r.position} on the waiting list. `)+'Reference '+r.ref+'. A confirmation has been emailed.',wait:r.status!=='confirmed'}};open=null;await load()}catch(x){flash={[e.id]:{err:x.message}};render();app.querySelector('form input')?.focus()}}
+else if('login'in D){try{await api('/api/admin/login','POST',{password:f.password.value});admin=true;await load()}catch(x){document.getElementById('lm').textContent=x.message}}
+else if('add'in D){const tickets=f.tickets.value.split('\n').map(l=>{const p=l.split(',');return{name:p[0].trim(),price:parseFloat(p[1])||0}}).filter(t=>t.name);
+try{await api('/api/admin/events','POST',{name:f.name.value,date:f.date.value,cap:f.cap.value,venue:f.venue.value,description:f.description.value,tickets});await load()}catch(x){document.getElementById('am').textContent=x.message}}}catch(x){}});
+api('/api/admin/me').then(r=>{admin=r.admin}).catch(()=>{}).then(()=>load()).catch(()=>{app.innerHTML='<div class="empty">The server could not be reached.</div>'});
+</script></body></html>
